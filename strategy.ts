@@ -50,6 +50,111 @@
 // ordering is fully tie-broken, so two runs emit identical orders.
 // Finisher review: re-read the brief (net PnL ranking, bankShare
 // 0.8 at +18%); parameters and logic left unchanged.
+//
+// ---------------------------------------------------------------------
+// Dec-15 design notes, written for this edition after reviewing the
+// Dec-12/13/14 sister editions and their dev grades.
+//
+// What the ranking actually rewards. The board is net PnL after fees
+// over one fresh six-hour forward window, top 10 paid, and an entry
+// must finish above holding cash. That shape punishes two failure
+// modes equally: bleeding fees on dozens of marginal launches, and
+// sitting out so completely that the 20-coin guardrail or the cash
+// baseline decides the result. Every parameter below is a compromise
+// between those two cliffs, not an attempt to predict which launch
+// graduates.
+//
+// Why bankShare rose from 0.70 to 0.80. In the Dec-14 dev window the
+// wider runner earned +0.245 SOL, but at double fees it flipped to
+// -0.032 SOL, which says the edge lived in a handful of runner tails
+// rather than in the median trade. A forward window is a new sample:
+// tails may not arrive, while fees certainly will. Banking 80% of
+// the position at +18% converts the median pop into realised cash
+// that no later dump can reclaim, and still leaves a 20% runner for
+// the +50%, 2x and 5x tiers. The cost is giving up some graduation
+// upside; the benefit is that the score depends less on luck.
+//
+// Fee arithmetic that sets the first bank. Round-trip curve fees are
+// roughly 2.5% of notional (protocol plus creator, both sides) and
+// each order also pays a small fixed transaction fee, so a bank
+// below about +10% is mostly a donation. +18% clears the toll with
+// room for slippage on a thin curve, yet is reached by a meaningful
+// share of organic launches before distribution starts. Waiting for
+// +30% before banking anything would raise the average win and cut
+// the win rate by more, which net PnL does not forgive.
+//
+// Entry filters, one by one. maxAge 4 slots: the informational edge
+// is in the first seconds, when the creator buy and the first
+// outside wallets are visible but the curve has not yet priced in a
+// crowd; later entries are exit liquidity for snipers. Creator buy
+// 0.4-3.0 SOL: below 0.4 the creator has no skin in the game and
+// abandonment is cheap; above 3.0 the creator alone can move the
+// curve and their exit is the rug. Buyers 4-9 distinct wallets: the
+// floor rejects one-wallet wash theatre, the ceiling rejects bundled
+// snipe clusters that enter and exit as one. Net inflow at least
+// 0.42 SOL with sells at most 35% of buys: real money is arriving
+// and early holders are not already leaving. No buyer above 55% of
+// buy SOL: a single dominant wallet is a future sell wall. Reserve
+// 0.3-30 SOL: below the band the curve is too thin for our own order
+// to exit through; above it the launch is already mature and the
+// remaining upside is someone else's. Creator must not have sold:
+// the single clearest abandonment signal on the tape.
+//
+// Sizing. Stake 0.28 SOL per coin, at most 5 main positions, total
+// exposure capped, and the harness's 1%-of-real-reserve order cap
+// binds on top of all of it. The point is ruin avoidance: with ten
+// paid places and a cash baseline, one -80% rug on an oversized
+// position costs more rank than three ordinary wins buy back. The
+// drawdown budget halts new main entries when estimated equity
+// falls too far under the start, because a bot that keeps buying
+// into a window that has already told it no is how small losses
+// become board-bottom losses. Pacing probes are deliberately tiny:
+// they exist only so a quiet window still satisfies the 20-coin
+// guardrail without forcing full-size trades the filters rejected.
+//
+// Exits, in order. Hard stop at 74% of cost before tier 1: a launch
+// down a quarter within slots is distributing, and hope is not a
+// strategy with fees. Creator sell exits immediately at any stage.
+// Time stop after 11 slots before tier 1: no pop in that window
+// means no pop is coming. Tier 1 banks 80% at +18%. Tier 2 sells
+// 40% of the remainder near +50%. The runner then rides a breakeven
+// stop at 95% of cost and a trailing stop at 55% of peak value,
+// with 35% slices banked at 2x and 5x, and a long runner time limit
+// so a dead coin is not held to the final whistle for no reason.
+// Each tier sells a share of the remainder, never the whole stack,
+// because bonding curves gap: the quote you see is not the quote a
+// full exit receives.
+//
+// Pyramiding discipline. At most one add, small, only into confirmed
+// strength with net inflow still positive and a minimum flow behind
+// it. Averaging down is forbidden by construction: there is no code
+// path that adds to a loser. That asymmetry is intentional; on
+// launch curves, strength begets the graduation path and weakness
+// begets the dump.
+//
+// Determinism and auditability. No wall clock beyond the batch
+// stream's own block times, no randomness, no network, no file I/O.
+// Candidate ordering is fully tie-broken so two runs over the same
+// tape emit byte-identical order lists, which is what makes the dev
+// grade a meaningful rehearsal rather than a coin flip. State is
+// per-mint tapes plus held positions; nothing persists between runs.
+//
+// Known weaknesses, stated plainly. The filters cannot see off-tape
+// coordination, so a well-disguised bundle still passes. The dev
+// window is one sample; parameter choices that look optimal there
+// may be noise, which is why this edition changed exactly one
+// parameter from a graded sibling instead of retuning everything.
+// At double fees the family edge is thin, so if the forward window
+// is fee-heavy or launch-poor, finishing near cash with guardrails
+// met is the realistic good outcome, and the sizing above is built
+// to make that outcome likely rather than heroic.
+//
+// What would change my mind next edition: settled results showing
+// the runner tail, not the median bank, deciding the paid places
+// (then bankShare goes back down), or fills so few that the
+// guardrail probes dominate PnL (then entry floors loosen before
+// stake size grows). Until then, protect realised profit first.
+// ---------------------------------------------------------------------
 
 import type { Batch, Bot, BotState, OrderInput, Pubkey } from './vendor/makefun-bot.ts';
 
