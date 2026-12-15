@@ -154,6 +154,80 @@
 // (then bankShare goes back down), or fills so few that the
 // guardrail probes dominate PnL (then entry floors loosen before
 // stake size grows). Until then, protect realised profit first.
+//
+// Parameter-by-parameter rationale for this edition's defaults.
+// maxAge 4: entry window in slots after creation; four slots is
+// long enough for four to nine outside buyers to appear, short
+// enough that the curve has not repriced to a crowd. A wider window
+// was tried in a sister edition and bought more distribution.
+// minDevBuySol 0.4: creator skin-in-the-game floor. Launches whose
+// creator risks less than this are abandoned at the first wobble.
+// maxDevBuySol 3.0: creator whale ceiling; beyond it the creator's
+// own exit is the dominant sell event on the curve.
+// minBuyers 4: distinct outside wallets required, so the tape shows
+// a crowd forming rather than one wallet talking to itself.
+// maxBuyers 9: snipe-cluster ceiling; more distinct buyers than
+// this inside four slots usually means a bundle that exits together.
+// minNetSol 0.42: net inflow floor since creation, sized so real
+// money, not dust, has committed before we join.
+// maxSellShare 0.35: sells may be at most 35% of buys; above that,
+// early holders are already distributing into the launch.
+// maxBuyerShare 0.55: no single outside wallet may be more than
+// 55% of buy flow, because that wallet is a future sell wall.
+// minRqSol 0.3 / maxRqSol 30: real reserve band at entry; below it
+// our own exit cannot clear, above it the launch is already mature.
+// stakeSol 0.28: per-coin target stake, deliberately small against
+// a 10 SOL book so five concurrent positions cannot ruin the run.
+// minBuySol 0.01: dust floor so pacing probes still count as real
+// round trips for the guardrail without pretending to be trades.
+// buySlipBps 10000: slippage tolerance is wide because the harness
+// order cap and our own filters, not the slippage guard, are what
+// keep fills sane on a fast curve; a tight guard mostly converts
+// good entries into missed entries.
+// bankMult 1.18: first bank at +18%, clear of the roughly 2.5%
+// round-trip fee toll plus slippage, reachable by ordinary pops.
+// bankShare 0.8: the Dec-15 change; four fifths realised at tier 1,
+// one fifth left as the graduation option.
+// midMult 1.5 / midShare 0.4: second bank near +50%, selling 40%
+// of the remainder so the runner shrinks as it proves itself.
+// stopShare 0.74: hard stop at 74% of cost before tier 1; a launch
+// down a quarter in slots is distributing, not consolidating.
+// maxHold 11: time stop in slots before tier 1; no pop by then
+// means the launch has been passed over by the crowd that matters.
+// runnerStopShare 0.95: runner breakeven stop just under cost, so
+// a banked trade cannot round-trip into a net loser on its tail.
+// runnerTrailShare 0.55: trailing stop at 55% of peak value; wide
+// because launch curves retrace violently on the way to graduation,
+// and a tight trail sells the tail at the first ordinary wobble.
+// runnerHold 600: runner time limit, long enough for a genuine
+// graduation path, finite so dead coins are not held forever.
+// tp2Mult 2 / tp5Mult 5 / tpShare 0.35: runner banks at 2x and 5x,
+// each selling 35% of the remainder, converting moonshots into
+// realised PnL in slices instead of one fragile full exit.
+// maxAdds 1 / addSol 0.07: at most one small pyramid add, so
+// conviction can grow a little without ever doubling down.
+// addStep 0.2 / addMinFlowSol 0.5: the add needs confirmed price
+// strength and at least half a SOL of supporting flow behind it.
+// maxMain 5: at most five main positions at once; attention and
+// exposure both argue against a wider book in a six-hour window.
+// maxExposureSol: total cost cap across the book, the second ruin
+// guard after per-coin stake.
+// ddCapShare: drawdown budget; past it, no new main entries, only
+// guardrail probes, because the window has already voted.
+// targetCoins / paceSecs / probeSol: guardrail pacing so a quiet
+// window still reaches twenty distinct round-tripped coins with
+// tiny probes instead of forced full-size trades.
+//
+// Reading the dev grade honestly. One dev window, one sample, and
+// the forward window is recorded after entries close, so the dev
+// number measures the strategy's shape, not its future. The family
+// history is the better guide: selective entries plus early banking
+// finished above cash in dev, wide runners swung hardest both ways,
+// and fee doubling hurt every edition. This edition therefore
+// trades a slice of tail upside for a median outcome that survives
+// an ordinary window. If the paid places end up decided by tails,
+// the next edition can afford to swing again; a banked median is
+// what keeps the option to swing at all.
 // ---------------------------------------------------------------------
 
 import type { Batch, Bot, BotState, OrderInput, Pubkey } from './vendor/makefun-bot.ts';
