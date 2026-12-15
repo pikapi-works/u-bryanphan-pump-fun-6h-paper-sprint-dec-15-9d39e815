@@ -228,6 +228,15 @@
 // an ordinary window. If the paid places end up decided by tails,
 // the next edition can afford to swing again; a banked median is
 // what keeps the option to swing at all.
+//
+// Final risk checklist before this edition was submitted: entry
+// filters reject wash theatre and snipe bundles as far as the tape
+// allows; stake, position count, exposure and drawdown caps bound
+// the worst window; creator-sell, hard-stop and time-stop exits cut
+// losers without discretion; tiered banks realise profit before the
+// runner is trusted; guardrail probes are sized to be irrelevant to
+// PnL; and the whole bot is deterministic, paper-only, and touches
+// no real wallet, network or funds. That is the design as entered.
 // ---------------------------------------------------------------------
 
 import type { Batch, Bot, BotState, OrderInput, Pubkey } from './vendor/makefun-bot.ts';
